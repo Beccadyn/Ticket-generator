@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Conference Ticket Generator</title>
+
+  <link rel="icon" href="data:;base64,iVBORw0KGgo=" />
+
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#ff7a59; --muted:#98a0b3; --glass: rgba(255,255,255,0.04);
+      --maxw:980px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,#071022 0%, #081425 60%);color:#e6eef8;display:flex;align-items:center;justify-content:center;padding:48px}
+    .wrap{width:100%;max-width:var(--maxw);display:grid;grid-template-columns:1fr 420px;gap:28px}
+
+    /* Form */
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:28px;border-radius:14px;box-shadow:0 8px 28px rgba(3,8,18,0.6)}
+    h1{margin:0 0 8px;font-size:20px}
+    p.lead{margin:0 0 20px;color:var(--muted)}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px}
+    .field{margin-bottom:16px}
+    input[type="text"], input[type="email"]{width:100%;padding:12px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;font-size:14px}
+    .upload{display:flex;align-items:center;gap:12px}
+    .avatar-preview{width:64px;height:64px;border-radius:10px;background:var(--glass);display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px dashed rgba(255,255,255,0.04)}
+    .avatar-preview img{width:100%;height:100%;object-fit:cover}
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),#ff9966);color:#081425;font-weight:700;border:none;cursor:pointer}
+
+    /* Ticket */
+    .ticket-wrap{display:flex;flex-direction:column;gap:16px}
+    .ticket{background:linear-gradient(180deg,#0b1224,#061025);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);width:100%;min-height:220px;display:flex;gap:12px;align-items:center}
+    .ticket .left{flex:1}
+    .ticket .event{font-weight:700;font-size:18px}
+    .ticket .meta{font-size:13px;color:var(--muted);margin-top:6px}
+    .ticket .name{font-size:16px;margin-top:18px}
+    .ticket .qr{width:110px;height:110px;background:#fff;padding:8px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+    .actions{display:flex;gap:8px}
+
+    footer.attribution{margin-top:12px;color:var(--muted);font-size:12px;text-align:center}
+
+    @media (max-width:920px){.wrap{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <h1>Conference Ticket Generator</h1>
+      <p class="lead">Fill the form and click <strong>Generate my ticket</strong>. Then download or save the ticket image.</p>
+
+      <div class="field">
+        <label for="avatar">Upload Avatar (JPG/PNG, &lt;1MB)</label>
+        <div class="upload">
+          <div class="avatar-preview" id="avatarPreview">No photo</div>
+          <div style="flex:1">
+            <input id="avatarInput" type="file" accept="image/*" />
+            <div style="margin-top:8px;color:var(--muted);font-size:13px">Optional — used on ticket</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fullName">Full name</label>
+        <input id="fullName" type="text" placeholder="Jane Doe" />
+      </div>
+
+      <div class="field">
+        <label for="email">Email address</label>
+        <input id="email" type="email" placeholder="you@example.com" />
+      </div>
+
+      <div class="field">
+        <label for="github">GitHub username</label>
+        <input id="github" type="text" placeholder="@yourusername" />
+      </div>
+
+      <div style="margin-top:12px">
+        <button id="generateBtn" class="btn">Generate my ticket</button>
+      </div>
+
+      <div style="margin-top:18px;color:var(--muted);font-size:13px">This is a client-only demo. No data is sent anywhere; everything stays in your browser.</div>
+    </div>
+
+    <div class="ticket-wrap">
+      <div id="ticket" class="ticket" aria-live="polite">
+        <div class="left">
+          <div class="event">Coding Conf 2026</div>
+          <div class="meta">Jan 31, 2026 — Austin, TX</div>
+          <div class="name" id="ticketName">Attendee Name</div>
+          <div class="meta" id="ticketEmail">you@example.com</div>
+          <div class="meta" id="ticketGithub">@github</div>
+        </div>
+        <div>
+          <div class="qr" id="qrContainer"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="downloadBtn" class="btn">Download ticket (PNG)</button>
+        <button id="resetBtn" class="btn" style="background:transparent;color:var(--muted);font-weight:600;border:1px solid rgba(255,255,255,0.03)">Reset</button>
+      </div>
+
+      <footer class="attribution">Built with ❤️ — Client-only demo</footer>
+    </div>
+  </div>
+
+  <!-- Libraries from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js" integrity="sha512-1X3Hh3g1m3iQ0i4X8y3cZ4FJxY4W4NQ5Xq3g1Kz6jYV1w6sYxk1PZp6lQ7gN4m1g1dE8bN3g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha512-BNa5w8sVgQm2JmV/6Xh0eR9vQq1yGk9F5u1r0K7x3vK5yZ2h" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <script>
+    // Elements
+    const avatarInput = document.getElementById('avatarInput');
+    const avatarPreview = document.getElementById('avatarPreview');
+    const fullName = document.getElementById('fullName');
+    const email = document.getElementById('email');
+    const github = document.getElementById('github');
+    const generateBtn = document.getElementById('generateBtn');
+    const ticketName = document.getElementById('ticketName');
+    const ticketEmail = document.getElementById('ticketEmail');
+    const ticketGithub = document.getElementById('ticketGithub');
+    const qrContainer = document.getElementById('qrContainer');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const ticketEl = document.getElementById('ticket');
+
+    let avatarDataUrl = null;
+
+    avatarInput.addEventListener('change', e=>{
+      const f = e.target.files && e.target.files[0];
+      if(!f) return;
+      if(f.size > 1024*1024){ alert('Please upload an image smaller than 1MB'); return; }
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        avatarDataUrl = reader.result;
+        avatarPreview.innerHTML = '';
+        const img = document.createElement('img'); img.src = avatarDataUrl; avatarPreview.appendChild(img);
+      };
+      reader.readAsDataURL(f);
+    });
+
+    function makeQr(text){
+      qrContainer.innerHTML = '';
+      // use QRious if available
+      if(window.QRious){
+        const canvas = document.createElement('canvas');
+        qrContainer.appendChild(canvas);
+        const qr = new QRious({element: canvas, value: text, size: 88, level: 'H'});
+      } else {
+        qrContainer.textContent = 'QR not available';
+      }
+    }
+
+    generateBtn.addEventListener('click', ()=>{
+      const name = fullName.value.trim() || 'Attendee Name';
+      const mail = email.value.trim() || 'you@example.com';
+      const gh = github.value.trim() || '@github';
+
+      ticketName.textContent = name;
+      ticketEmail.textContent = mail;
+      ticketGithub.textContent = gh.startsWith('@') ? gh : ('@'+gh);
+
+      // include avatar on ticket if present
+      if(avatarDataUrl){
+        // place small circular avatar inside left area
+        let existing = ticketEl.querySelector('.ticket-avatar');
+        if(!existing){
+          const av = document.createElement('div'); av.className='ticket-avatar';
+          av.style.width='64px'; av.style.height='64px'; av.style.borderRadius='10px'; av.style.overflow='hidden'; av.style.marginBottom='8px';
+          ticketEl.querySelector('.left').insertBefore(av, ticketEl.querySelector('.event'));
+        }
+        ticketEl.querySelector('.ticket-avatar').innerHTML = '<img src="'+avatarDataUrl+'" style="width:100%;height:100%;object-fit:cover"/>';
+      }
+
+      // create QR payload (JSON string)
+      const payload = JSON.stringify({name:name,email:mail,github:gh,event:'Coding Conf 2026'});
+      makeQr(payload);
+
+      // smooth highlight (brief flash)
+      ticketEl.animate([{transform:'scale(0.995)',opacity:0.96},{transform:'scale(1)',opacity:1}],{duration:220, easing:'ease-out'});
+    });
+
+    downloadBtn.addEventListener('click', async ()=>{
+      // temporarily expand ticket for higher res
+      const scale = 2;
+      const rect = ticketEl.getBoundingClientRect();
+      await html2canvas(ticketEl, {scale:scale, useCORS:true, backgroundColor: null}).then(canvas=>{
+        const a = document.createElement('a');
+        a.download = (fullName.value.trim()||'ticket').replace(/[^a-z0-9\-\_ ]+/ig,'') + '.png';
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      }).catch(err=>{ alert('Could not create image: '+err.message); });
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      fullName.value=''; email.value=''; github.value=''; avatarInput.value=''; avatarDataUrl=null; avatarPreview.innerHTML='No photo';
+      ticketName.textContent='Attendee Name'; ticketEmail.textContent='you@example.com'; ticketGithub.textContent='@github'; qrContainer.innerHTML='';
+      const existing = ticketEl.querySelector('.ticket-avatar'); if(existing) existing.remove();
+    });
+
+    // init small default QR
+    makeQr('Coding Conf 2026');
+  </script>
+</body>
+</html>
